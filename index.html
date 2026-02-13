@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project: HOME - CAD Interface v2.0</title>
+    <style>
+        :root {
+            --cad-bg: #1e1e1e;
+            --cad-grid: #2d2d2d;
+            --accent: #007acc;
+            --text: #d4d4d4;
+            --pixar-blue: #35a7ff;
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            background: var(--cad-bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        /* CAD Grid Background */
+        .canvas {
+            width: 100vw; height: 100vh;
+            background-image: linear-gradient(var(--cad-grid) 1px, transparent 1px),
+                              linear-gradient(90deg, var(--cad-grid) 1px, transparent 1px);
+            background-size: 40px 40px;
+            position: relative;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        /* UI Overlay */
+        .ui-panel {
+            position: absolute; background: rgba(37, 37, 38, 0.9);
+            border: 1px solid #3c3c3c; padding: 15px; border-radius: 4px;
+        }
+
+        #inbox { z-index: 10; width: 400px; text-align: center; }
+        #cad-tools { left: 20px; top: 100px; width: 150px; display: none; }
+        #proposal-screen { display: none; text-align: center; z-index: 20; }
+
+        .btn {
+            background: var(--accent); color: white; border: none;
+            padding: 10px 20px; cursor: pointer; border-radius: 2px;
+            margin-top: 10px; font-weight: bold;
+        }
+
+        /* Drag-and-drop elements */
+        .component {
+            width: 80px; height: 80px; border: 1px dashed var(--accent);
+            margin: 10px 0; display: flex; align-items: center;
+            justify-content: center; font-size: 10px; cursor: grab;
+        }
+
+        #house-preview {
+            width: 300px; height: 300px; border: 2px solid var(--accent);
+            position: relative; transition: transform 2s ease-in;
+        }
+
+        /* Animation for Balloons */
+        @keyframes floatUp {
+            from { transform: translateY(0); }
+            to { transform: translateY(-1000px); }
+        }
+
+        .flying { animation: floatUp 4s forwards; }
+
+        #no-btn { position: absolute; }
+
+        /* Pixar Image Placeholders */
+        .pixar-img {
+            width: 200px; height: 200px; border-radius: 50%;
+            border: 5px solid white; box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="canvas" id="main-canvas">
+        
+        <div id="inbox" class="ui-panel">
+            <h3>Autodesk Project Viewer</h3>
+            <p style="font-size: 12px; color: #888;">Logged in as: Disha_Arch</p>
+            <hr style="border: 0.5px solid #3c3c3c;">
+            <div style="text-align: left; padding: 10px;">
+                <div style="background: #333; padding: 10px; margin-bottom: 5px; border-left: 4px solid var(--accent);">
+                    <strong>NEW REQUEST: Residential Mumbai</strong><br>
+                    <small>From: Your Favorite Client</small>
+                </div>
+            </div>
+            <button class="btn" onclick="startDrafting()">OPEN PROJECT</button>
+        </div>
+
+        <div id="cad-tools" class="ui-panel">
+            <h4>Toolbox</h4>
+            <div class="component" draggable="true" ondragstart="drag(event)" id="walls">WALLS</div>
+            <div class="component" draggable="true" ondragstart="drag(event)" id="roof">ROOF</div>
+            <div class="component" draggable="true" ondragstart="drag(event)" id="window">WINDOWS</div>
+            <button class="btn" id="finish-btn" style="display:none;" onclick="triggerEmotion()">FINISH DESIGN</button>
+        </div>
+
+        <div id="drafting-area" style="display:none; text-align: center;">
+            <h2 id="client-msg">Drafting: Mumbai Residence v1.0</h2>
+            <div id="house-preview" ondrop="drop(event)" ondragover="allowDrop(event)">
+                </div>
+            <div id="balloon-controls" style="display:none; margin-top: 20px;">
+                <button class="btn" style="background: #e74c3c;" onclick="addBalloons()">🎈 ADD HEART BALLOONS</button>
+            </div>
+        </div>
+
+        <div id="proposal-screen" class="ui-panel">
+            <img src="https://via.placeholder.com/200/35a7ff/ffffff?text=Our+Pixar+Photo" class="pixar-img" alt="Us">
+            <h2>"Disha, you are my core memory."</h2>
+            <p>A house is just a structure, but with you, it's a home.<br>Will you be my Valentine?</p>
+            <div style="height: 100px; position: relative;">
+                <button class="btn" onclick="acceptProposal()">YES</button>
+                <button class="btn" id="no-btn" onmouseover="moveNo()">NO</button>
+            </div>
+        </div>
+
+        <div id="date-picker" class="ui-panel" style="display:none;">
+            <h3>Mission: Mysore Dinner</h3>
+            <p>Pick the date for our "Site Inspection":</p>
+            <button class="btn" onclick="finalConf('21st Feb')">Saturday, 21st Feb</button>
+            <button class="btn" onclick="finalConf('22nd Feb')">Sunday, 22nd Feb</button>
+        </div>
+
+    </div>
+
+    <script>
+        let dropCount = 0;
+
+        function startDrafting() {
+            document.getElementById('inbox').style.display = 'none';
+            document.getElementById('cad-tools').style.display = 'block';
+            document.getElementById('drafting-area').style.display = 'block';
+        }
+
+        function allowDrop(ev) { ev.preventDefault(); }
+        function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+
+        function drop(ev) {
+            ev.preventDefault();
+            dropCount++;
+            let data = ev.dataTransfer.getData("text");
+            let nodeCopy = document.getElementById(data).cloneNode(true);
+            nodeCopy.style.background = "#007acc88";
+            ev.target.appendChild(nodeCopy);
+
+            if(dropCount >= 3) {
+                document.getElementById('finish-btn').style.display = 'block';
+            }
+        }
+
+        function triggerEmotion() {
+            document.getElementById('client-msg').innerText = "This house is just a structure... I want a home.";
+            document.getElementById('cad-tools').style.display = 'none';
+            document.getElementById('balloon-controls').style.display = 'block';
+        }
+
+        function addBalloons() {
+            document.getElementById('house-preview').classList.add('flying');
+            setTimeout(() => {
+                document.getElementById('drafting-area').style.display = 'none';
+                document.getElementById('proposal-screen').style.display = 'block';
+            }, 3000);
+        }
+
+        function moveNo() {
+            const btn = document.getElementById('no-btn');
+            btn.style.top = Math.random() * 80 + "%";
+            btn.style.left = Math.random() * 80 + "%";
+        }
+
+        function acceptProposal() {
+            document.getElementById('proposal-screen').style.display = 'none';
+            document.getElementById('date-picker').style.display = 'block';
+        }
+
+        function finalConf(day) {
+            alert("Reservation Confirmed for " + day + "! See you then, Disha!");
+        }
+    </script>
+</body>
+</html>
